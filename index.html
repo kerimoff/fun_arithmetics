@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1b1640">
+<title>Fun Arithmetics</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #1b1640; color: #fff;
+    font: 600 16px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+    touch-action: none; -webkit-user-select: none; user-select: none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  svg.icon { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  video, #canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  video { object-fit: cover; transform: scaleX(-1); opacity: .45; }
+
+  /* ---------- menu ---------- */
+  #menu { position: fixed; inset: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: calc(6vmin + 44px) 6vmin;
+    align-items: center; justify-content: center; align-content: center; padding: 24px;
+    background: radial-gradient(circle at 50% 30%, #3b2f8f, #1b1640); }
+  #menu button { position: relative; width: 30vmin; height: 30vmin; max-width: 200px; max-height: 200px;
+    min-width: 110px; min-height: 110px; border-radius: 28%; box-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  #menu button:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  #menu button svg { width: 60%; height: 60%; }
+  #menu .stars { position: absolute; left: 0; right: 0; bottom: -2.2em; font-size: 18px; }
+  .show { background: #ff8a3d; } .add { background: #2fbf71; } .sub { background: #3d9bff; }
+
+  /* ---------- game ---------- */
+  #game { position: fixed; inset: 0; display: none; }
+  #home { position: fixed; z-index: 3; top: calc(12px + env(safe-area-inset-top)); left: 12px;
+    width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.18); }
+  #home svg { width: 30px; height: 30px; }
+  #next { position: fixed; z-index: 3; bottom: calc(16px + env(safe-area-inset-bottom)); right: 12px;
+    width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.18); }
+  #next svg { width: 30px; height: 30px; }
+  #starCount { position: fixed; z-index: 3; top: calc(16px + env(safe-area-inset-top)); right: 16px;
+    font-size: 30px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  #task { position: fixed; z-index: 2; top: calc(80px + env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%); display: flex; gap: 4vmin; align-items: flex-start;
+    padding: 2vmin 5vmin; border-radius: 28px; background: rgba(20,14,60,.72); transition: background .3s; }
+  #task.win { background: rgba(47,191,113,.85); }
+  .part { display: flex; flex-direction: column; align-items: center; gap: 1.5vmin; }
+  .num { font-size: min(22vmin, 150px); font-weight: 800; line-height: 1; }
+  .op { font-size: min(18vmin, 120px); font-weight: 800; line-height: 1.1; opacity: .9; }
+  .dots { display: grid; grid-template-columns: repeat(5, auto); gap: 1.2vmin; }
+  .dot { width: min(4.5vmin, 30px); height: min(4.5vmin, 30px); border-radius: 50%; background: #ffd84d; }
+  .dot.gone { background: transparent; box-shadow: inset 0 0 0 3px rgba(255,216,77,.5); position: relative; }
+  .dot.gone::after { content: ""; position: absolute; left: -15%; right: -15%; top: 45%; height: 3px;
+    background: #ff5d5d; transform: rotate(-45deg); }
+
+  #bubble { position: fixed; z-index: 2; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); width: min(30vmin, 170px); height: min(30vmin, 170px); }
+  #bubble svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  #bubble circle { fill: rgba(20,14,60,.72); stroke-width: 9; }
+  #ringBg { stroke: rgba(255,255,255,.2); }
+  #ring { stroke: #2fbf71; stroke-linecap: round; fill: none !important; }
+  #seen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: min(15vmin, 90px); font-weight: 800; }
+  #hint { position: fixed; z-index: 2; left: 50%; bottom: calc(min(30vmin, 170px) + 30px);
+    transform: translateX(-50%); font-size: min(14vmin, 80px); display: none; animation: bob 1s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translate(-50%, -12px); } }
+
+  #loading { position: fixed; z-index: 2; inset: 0; display: none; pointer-events: none; align-items: center; justify-content: center;
+    background: rgba(27,22,64,.85); font-size: 70px; }
+  #loading span { animation: spin 1.2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* celebration */
+  .fly { position: fixed; z-index: 6; bottom: -80px; pointer-events: none; font-size: 56px;
+    animation: rise var(--t) ease-out forwards; }
+  @keyframes rise {
+    30% { transform: translate(calc(var(--dx) * .4), -35vh) rotate(-8deg); }
+    65% { transform: translate(calc(var(--dx) * .8), -70vh) rotate(8deg); opacity: 1; }
+    100% { transform: translate(var(--dx), -115vh) rotate(0); opacity: 0; } }
+  .pop { animation: pop .5s ease-out; }
+  @keyframes pop { 40% { transform: scale(1.35); } }
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+<canvas id="canvas"></canvas>
+
+<div id="menu">
+  <button class="show" data-mode="show" aria-label="Show">
+    <svg class="icon" viewBox="0 0 48 48"><path d="M4 24s7-13 20-13 20 13 20 13-7 13-20 13S4 24 4 24z"/><circle cx="24" cy="24" r="6" fill="currentColor"/></svg>
+    <span class="stars"></span></button>
+  <button class="add" data-mode="add" aria-label="Add">
+    <svg class="icon" viewBox="0 0 48 48" style="stroke-width:7"><path d="M24 8v32M8 24h32"/></svg>
+    <span class="stars"></span></button>
+  <button class="sub" data-mode="sub" aria-label="Subtract">
+    <svg class="icon" viewBox="0 0 48 48" style="stroke-width:7"><path d="M8 24h32"/></svg>
+    <span class="stars"></span></button>
+</div>
+
+<div id="game">
+  <button id="home" aria-label="Menu"><svg class="icon" viewBox="0 0 32 32"><path d="M4 15L16 5l12 10M8 12v15h16V12"/></svg></button>
+  <div id="starCount"></div>
+  <div id="task"></div>
+  <div id="hint"></div>
+  <div id="bubble">
+    <svg viewBox="0 0 100 100"><circle id="ringBg" cx="50" cy="50" r="44"/>
+      <circle id="ring" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg>
+    <div id="seen"></div>
+  </div>
+  <button id="next" aria-label="Next"><svg class="icon" viewBox="0 0 32 32"><path d="M6 16h20M18 8l8 8-8 8"/></svg></button>
+</div>
+<div id="loading"><span>✋</span></div>
+
+<script>
+const HOLD_MS = 1000;            // the right count must be held this long
+const RING = 276.5;              // circumference of the progress ring (2·π·44)
+const LEVEL_STARS = [0, 5, 12];  // stars needed in a mode to reach level 1, 2, 3
+const MAX_BY_LEVEL = [5, 7, 10]; // biggest number used at each level
+const CHEERS = ['❤️', '🎈', '⭐', '🌟', '💖', '🎉', '🦄', '🌈'];
+
+const $ = id => document.getElementById(id);
+const video = $('video'), canvas = $('canvas'), ctx = canvas.getContext('2d');
+
+let stars = load();       // { show: 3, add: 0, sub: 1 }
+let mode = null;          // 'show' | 'add' | 'sub'
+let task = null;          // { a, b, answer }
+let hands = null;         // MediaPipe HandLandmarker
+let held = 0;             // ms the right count has been held, for the ring
+let celebrating = false;
+let recent = [];          // counts of the last few frames, to smooth out flicker
+let lastHandsSeen = 0, lastTwoHands = 0;
+let matchSince = null;     // when the shown count first matched the answer
+let skeletons = [];       // hands on screen, for drawing
+
+function load() {
+  try { return { show: 0, add: 0, sub: 0, ...JSON.parse(localStorage.getItem('fun_arithmetics_stars')) }; }
+  catch { return { show: 0, add: 0, sub: 0 }; }
+}
+function save() { try { localStorage.setItem('fun_arithmetics_stars', JSON.stringify(stars)); } catch {} }
+
+// ---------- tasks ----------
+const rnd = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+function level() { return LEVEL_STARS.filter(s => stars[mode] >= s).length - 1; }
+
+function makeTask(prevAnswer) {
+  const max = MAX_BY_LEVEL[level()];
+  let t;
+  do {
+    if (mode === 'show') { const n = rnd(1, max); t = { a: n, answer: n }; }
+    if (mode === 'add')  { const sum = rnd(2, max), a = rnd(1, sum - 1); t = { a, b: sum - a, answer: sum }; }
+    if (mode === 'sub')  { const a = rnd(2, max), b = rnd(1, a - 1); t = { a, b, answer: a - b }; }
+  } while (t.answer === prevAnswer); // a new answer, so fingers still up from the last task don't win
+  return t;
+}
+
+// dots in rows of 5; the last `gone` ones are crossed out (for subtraction)
+function dots(n, gone = 0) {
+  let html = '<div class="dots">';
+  for (let i = 0; i < n; i++) html += `<span class="dot${i >= n - gone ? ' gone' : ''}"></span>`;
+  return html + '</div>';
+}
+
+function showTask() {
+  const t = task, el = $('task');
+  const part = (n, d) => `<div class="part"><div class="num">${n}</div>${d}</div>`;
+  if (mode === 'show') el.innerHTML = part(t.a, dots(t.a));
+  if (mode === 'add')  el.innerHTML = part(t.a, dots(t.a)) + '<div class="op">+</div>' + part(t.b, dots(t.b));
+  if (mode === 'sub')  el.innerHTML = part(t.a, dots(t.a, t.b)) + '<div class="op">−</div>' + part(t.b, '');
+  el.classList.remove('win');
+  held = 0; matchSince = null;
+}
+
+function nextTask() {
+  task = makeTask(task?.answer);
+  celebrating = false;
+  showTask();
+}
+
+// ---------- finger counting ----------
+// lm: 21 landmarks in pixels. A finger is up when its tip is clearly farther from the
+// wrist than its middle joint, which works for upright and tilted hands alike.
+function countFingers(lm) {
+  const d = (i, j) => Math.hypot(lm[i].x - lm[j].x, lm[i].y - lm[j].y);
+  const palm = d(0, 9);
+  let n = 0;
+  for (const [tip, pip] of [[8, 6], [12, 10], [16, 14], [20, 18]]) if (d(0, tip) > d(0, pip) * 1.15) n++;
+  // thumb: up when its tip is far from the base of the index finger
+  if (d(4, 5) > palm * 0.6 && d(4, 17) > d(3, 17)) n++;
+  return n;
+}
+function fingerTips(lm) { // which tips are up, for drawing
+  const d = (i, j) => Math.hypot(lm[i].x - lm[j].x, lm[i].y - lm[j].y);
+  const up = [8, 12, 16, 20].filter((tip, k) => d(0, tip) > d(0, [6, 10, 14, 18][k]) * 1.15);
+  if (d(4, 5) > d(0, 9) * 0.6 && d(4, 17) > d(3, 17)) up.push(4);
+  return up;
+}
+
+// the most common count of the last 8 frames, so one bad frame doesn't change it
+function smooth(n) {
+  recent.push(n);
+  if (recent.length > 8) recent.shift();
+  const freq = {};
+  recent.forEach(c => freq[c] = (freq[c] || 0) + 1);
+  return +Object.keys(freq).sort((x, y) => freq[y] - freq[x])[0];
+}
+
+// ---------- camera + tracking ----------
+function keepAwake() { navigator.wakeLock?.request('screen').catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && hands) keepAwake(); });
+
+async function startCamera() {
+  $('loading').style.display = 'flex';
+  try {
+    video.srcObject = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    await video.play();
+    keepAwake();
+    const base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+    const { FilesetResolver, HandLandmarker } = await import(`${base}/vision_bundle.mjs`);
+    const files = await FilesetResolver.forVisionTasks(`${base}/wasm`);
+    const make = delegate => HandLandmarker.createFromOptions(files, {
+      baseOptions: { delegate,
+        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task' },
+      runningMode: 'VIDEO', numHands: 2,
+      minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4,
+    });
+    hands = await make('GPU').catch(() => make('CPU'));
+    $('loading').style.display = 'none';
+  } catch (e) {
+    console.error(e);
+    $('loading').innerHTML = '<span style="animation:none">📷 ✖️</span>'; // no camera: nothing to play with
+    hands = null;
+  }
+}
+
+// video pixel -> screen pixel, matching object-fit: cover and the mirror flip
+function toScreen(p) {
+  const W = innerWidth, H = innerHeight;
+  const s = Math.max(W / video.videoWidth, H / video.videoHeight);
+  return { x: W - ((W - video.videoWidth * s) / 2 + p.x * video.videoWidth * s), y: (H - video.videoHeight * s) / 2 + p.y * video.videoHeight * s };
+}
+
+let lastVideoTime = -1;
+function track(now) {
+  if (!hands || video.currentTime === lastVideoTime) return null;
+  lastVideoTime = video.currentTime;
+  const res = hands.detectForVideo(video, now);
+  // landmarks come as fractions of width and height; turn them into pixels so distances are fair
+  const px = res.landmarks.map(lm => lm.map(p => ({ x: p.x * video.videoWidth, y: p.y * video.videoHeight })));
+  skeletons = res.landmarks.map((lm, i) => ({ pts: lm.map(toScreen), up: fingerTips(px[i]) }));
+  if (px.length) lastHandsSeen = now;
+  if (px.length === 2) lastTwoHands = now;
+  return px.reduce((sum, lm) => sum + countFingers(lm), 0);
+}
+
+// ---------- game loop ----------
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!mode) return;
+  const raw = track(now);
+  if (raw !== null && !celebrating) {
+    const count = smooth(raw);
+    $('seen').textContent = skeletons.length ? count : '';
+    if (count !== task.answer) matchSince = null;
+    else if (matchSince === null) matchSince = now;
+  }
+  if (!celebrating) {
+    held = matchSince === null ? 0 : now - matchSince;
+    if (held >= HOLD_MS) win();
+  }
+  $('ring').style.strokeDashoffset = RING * (1 - Math.min(1, held / HOLD_MS));
+  updateHint(now);
+  draw();
+}
+
+// hints without words: no hands for a while -> 🖐️, answer needs two hands but only one is seen -> 🙌
+function updateHint(now) {
+  let h = '';
+  if (hands && !celebrating) {
+    if (now - lastHandsSeen > 3000) h = '🖐️';
+    else if (task.answer > 5 && now - lastTwoHands > 2000) h = '🙌';
+  }
+  $('hint').textContent = h;
+  $('hint').style.display = h ? 'block' : 'none';
+}
+
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function draw() {
+  const dpr = devicePixelRatio || 1;
+  if (canvas.width !== innerWidth * dpr) { canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  for (const { pts, up } of skeletons) {
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (const [a, b] of BONES) { ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(pts[b].x, pts[b].y); }
+    ctx.stroke();
+    // a bright dot on every finger that counts
+    for (const i of up) {
+      ctx.fillStyle = '#ffd84d'; ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, 14, 0, 7); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+  }
+}
+
+// ---------- celebration ----------
+let audio;
+function chime() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    [523, 659, 784, 1047].forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.12;
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.55);
+    });
+  } catch {}
+}
+
+function win() {
+  celebrating = true;
+  held = HOLD_MS;
+  stars[mode]++;
+  save();
+  $('task').classList.add('win');
+  $('starCount').textContent = '⭐ ' + stars[mode];
+  $('starCount').classList.remove('pop'); void $('starCount').offsetWidth; $('starCount').classList.add('pop');
+  chime();
+  for (let i = 0; i < 16; i++) {
+    const el = document.createElement('div');
+    el.className = 'fly';
+    el.textContent = CHEERS[rnd(0, CHEERS.length - 1)];
+    el.style.left = rnd(0, 90) + 'vw';
+    el.style.setProperty('--dx', rnd(-15, 15) + 'vw');
+    el.style.setProperty('--t', (1.8 + Math.random() * 1.2) + 's');
+    el.style.animationDelay = Math.random() * 0.5 + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+  setTimeout(() => { if (mode) nextTask(); }, 2500);
+}
+
+// ---------- menu ----------
+function showMenu() {
+  mode = null;
+  $('game').style.display = 'none';
+  $('menu').style.display = 'flex';
+  document.querySelectorAll('#menu button').forEach(b => b.querySelector('.stars').textContent = '⭐ ' + stars[b.dataset.mode]);
+  skeletons = []; draw();
+}
+
+document.querySelectorAll('#menu button').forEach(b => b.onclick = async () => {
+  chime(); // the first tap also unlocks sound on phones
+  try { navigator.audioSession && (navigator.audioSession.type = 'playback'); } catch {}
+  mode = b.dataset.mode;
+  task = null; recent = [];
+  $('menu').style.display = 'none';
+  $('game').style.display = 'block';
+  $('starCount').textContent = '⭐ ' + stars[mode];
+  $('seen').textContent = '';
+  lastHandsSeen = lastTwoHands = performance.now();
+  nextTask();
+  if (!hands) await startCamera();
+});
+$('home').onclick = showMenu;
+$('next').onclick = () => { if (!celebrating) nextTask(); };
+
+showMenu();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
