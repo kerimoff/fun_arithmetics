@@ -56,6 +56,10 @@
     font-size: min(15vmin, 90px); font-weight: 800; }
   #hint { position: fixed; z-index: 2; left: 50%; bottom: calc(min(30vmin, 170px) + 30px);
     transform: translateX(-50%); font-size: min(14vmin, 80px); display: none; animation: bob 1s ease-in-out infinite; }
+  #tut { position: fixed; z-index: 2; left: 50%; top: 55%; transform: translate(-50%, -50%);
+    font-size: min(40vmin, 260px); display: none; animation: pulse 1.2s ease-in-out infinite;
+    filter: drop-shadow(0 6px 20px rgba(0,0,0,.5)); pointer-events: none; }
+  @keyframes pulse { 50% { transform: translate(-50%, -50%) scale(1.15); } }
   @keyframes bob { 50% { transform: translate(-50%, -12px); } }
 
   #loading { position: fixed; z-index: 2; inset: 0; display: none; pointer-events: none; align-items: center; justify-content: center;
@@ -95,6 +99,7 @@
   <div id="starCount"></div>
   <div id="task"></div>
   <div id="hint"></div>
+  <div id="tut">✌🏻</div>
   <div id="bubble">
     <svg viewBox="0 0 100 100"><circle id="ringBg" cx="50" cy="50" r="44"/>
       <circle id="ring" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg>
@@ -136,6 +141,9 @@ const rnd = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
 function level() { return LEVEL_STARS.filter(s => stars[mode] >= s).length - 1; }
 
 function makeTask(prevAnswer) {
+  // tutorial: the very first task in a mode with no stars yet always has the answer 2
+  if (prevAnswer === undefined && stars[mode] === 0)
+    return { show: { a: 2, answer: 2 }, add: { a: 1, b: 1, answer: 2 }, sub: { a: 3, b: 1, answer: 2 } }[mode];
   const max = MAX_BY_LEVEL[level()];
   let t;
   do {
@@ -164,7 +172,9 @@ function showTask() {
 }
 
 function nextTask() {
+  const first = !task;
   task = makeTask(task?.answer);
+  $('tut').style.display = first && stars[mode] === 0 ? 'block' : 'none';
   celebrating = false;
   showTask();
 }
@@ -269,7 +279,7 @@ function loop(now) {
 // hints without words: no hands for a while -> 🖐️, answer needs two hands but only one is seen -> 🙌
 function updateHint(now) {
   let h = '';
-  if (hands && !celebrating) {
+  if (hands && !celebrating && $('tut').style.display !== 'block') {
     if (now - lastHandsSeen > 3000) h = '🖐️';
     else if (task.answer > 5 && now - lastTwoHands > 2000) h = '🙌';
   }
@@ -316,6 +326,7 @@ function chime() {
 function win() {
   celebrating = true;
   held = HOLD_MS;
+  $('tut').style.display = 'none';
   stars[mode]++;
   save();
   $('task').classList.add('win');
