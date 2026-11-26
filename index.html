@@ -45,9 +45,6 @@
   .op { font-size: min(18vmin, 120px); font-weight: 800; line-height: 1.1; opacity: .9; }
   .dots { display: grid; grid-template-columns: repeat(5, auto); gap: 1.2vmin; }
   .dot { width: min(4.5vmin, 30px); height: min(4.5vmin, 30px); border-radius: 50%; background: #ffd84d; }
-  .dot.gone { background: transparent; box-shadow: inset 0 0 0 3px rgba(255,216,77,.5); position: relative; }
-  .dot.gone::after { content: ""; position: absolute; left: -15%; right: -15%; top: 45%; height: 3px;
-    background: #ff5d5d; transform: rotate(-45deg); }
 
   #bubble { position: fixed; z-index: 2; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
     transform: translateX(-50%); width: min(30vmin, 170px); height: min(30vmin, 170px); }
@@ -149,10 +146,10 @@ function makeTask(prevAnswer) {
   return t;
 }
 
-// dots in rows of 5; the last `gone` ones are crossed out (for subtraction)
-function dots(n, gone = 0) {
+// n dots in rows of 5
+function dots(n) {
   let html = '<div class="dots">';
-  for (let i = 0; i < n; i++) html += `<span class="dot${i >= n - gone ? ' gone' : ''}"></span>`;
+  for (let i = 0; i < n; i++) html += '<span class="dot"></span>';
   return html + '</div>';
 }
 
@@ -161,7 +158,7 @@ function showTask() {
   const part = (n, d) => `<div class="part"><div class="num">${n}</div>${d}</div>`;
   if (mode === 'show') el.innerHTML = part(t.a, dots(t.a));
   if (mode === 'add')  el.innerHTML = part(t.a, dots(t.a)) + '<div class="op">+</div>' + part(t.b, dots(t.b));
-  if (mode === 'sub')  el.innerHTML = part(t.a, dots(t.a, t.b)) + '<div class="op">−</div>' + part(t.b, '');
+  if (mode === 'sub')  el.innerHTML = part(t.a, dots(t.a)) + '<div class="op">−</div>' + part(t.b, dots(t.b));
   el.classList.remove('win');
   held = 0; matchSince = null;
 }
