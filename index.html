@@ -76,6 +76,16 @@
     100% { transform: translate(var(--dx), -115vh) rotate(0); opacity: 0; } }
   .pop { animation: pop .5s ease-out; }
   @keyframes pop { 40% { transform: scale(1.35); } }
+
+  /* dots on/off switch (menu only); body.nodots hides the counting pictures */
+  #menu #dotsBtn { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 56px; height: 56px;
+    min-width: 0; min-height: 0; border-radius: 50%; background: rgba(255,255,255,.18); box-shadow: none; }
+  #menu #dotsBtn svg { width: 34px; height: 34px; }
+  #dotsBtn circle { fill: #ffd84d; }
+  #dotsBtn .slash { display: none; stroke: #ff5a5a; stroke-width: 3.5; stroke-linecap: round; }
+  .nodots #dotsBtn circle { opacity: .35; }
+  .nodots #dotsBtn .slash { display: inline; }
+  .nodots .dots, .nodots .rods { display: none; }
 </style>
 </head>
 <body>
@@ -83,6 +93,9 @@
 <canvas id="canvas"></canvas>
 
 <div id="menu">
+  <button id="dotsBtn" aria-label="Dots"><svg viewBox="0 0 32 32">
+    <circle cx="9" cy="9" r="3.5"/><circle cx="23" cy="9" r="3.5"/><circle cx="16" cy="16" r="3.5"/><circle cx="9" cy="23" r="3.5"/><circle cx="23" cy="23" r="3.5"/>
+    <path class="slash" d="M5 27L27 5"/></svg></button>
   <button class="show" data-mode="show" aria-label="Show">
     <svg class="icon" viewBox="0 0 48 48"><path d="M4 24s7-13 20-13 20 13 20 13-7 13-20 13S4 24 4 24z"/><circle cx="24" cy="24" r="6" fill="currentColor"/></svg>
     <span class="stars"></span></button>
@@ -352,11 +365,11 @@ function showMenu() {
   mode = null;
   $('game').style.display = 'none';
   $('menu').style.display = 'flex';
-  document.querySelectorAll('#menu button').forEach(b => b.querySelector('.stars').textContent = '⭐ ' + stars[b.dataset.mode]);
+  document.querySelectorAll('#menu [data-mode]').forEach(b => b.querySelector('.stars').textContent = '⭐ ' + stars[b.dataset.mode]);
   skeletons = []; draw();
 }
 
-document.querySelectorAll('#menu button').forEach(b => b.onclick = async () => {
+document.querySelectorAll('#menu [data-mode]').forEach(b => b.onclick = async () => {
   chime(); // the first tap also unlocks sound on phones
   try { navigator.audioSession && (navigator.audioSession.type = 'playback'); } catch {}
   mode = b.dataset.mode;
@@ -374,6 +387,13 @@ $('next').onclick = () => { if (!celebrating) nextTask(); };
 
 showMenu();
 requestAnimationFrame(loop);
+
+// dots on/off switch, remembered on this device
+try { document.body.classList.toggle('nodots', localStorage.getItem('fun_arithmetics_nodots') === '1'); } catch {}
+$('dotsBtn').onclick = () => {
+  const off = document.body.classList.toggle('nodots');
+  try { localStorage.setItem('fun_arithmetics_nodots', off ? '1' : '0'); } catch {}
+};
 </script>
 </body>
 </html>
